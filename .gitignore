@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+# Local-only docs (never published).
+docs/
+# Vault files and exports: never commit real or scratch secret stores.
+*.db
+*.db-journal
+*.vault
+*.cryptvault
+# Eval reports.
+evals/reports/

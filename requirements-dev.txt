@@ -1,0 +1,3 @@
+-r requirements.txt
+# Gate test suite.
+pytest==9.1.1
