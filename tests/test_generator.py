@@ -14,8 +14,20 @@ def test_length_respected():
 
 
 def test_length_one_single_class():
-    assert len(generate(Policy(length=1, use_upper=False, use_digits=False,
-                               use_symbols=False, require_each_class=False))) == 1
+    assert (
+        len(
+            generate(
+                Policy(
+                    length=1,
+                    use_upper=False,
+                    use_digits=False,
+                    use_symbols=False,
+                    require_each_class=False,
+                )
+            )
+        )
+        == 1
+    )
 
 
 def test_all_classes_present_when_required():
@@ -35,15 +47,21 @@ def test_avoid_ambiguous_excludes_them():
 
 
 def test_single_class_only():
-    pw = generate(Policy(length=30, use_upper=False, use_digits=False,
-                         use_symbols=False, require_each_class=False))
+    pw = generate(
+        Policy(
+            length=30,
+            use_upper=False,
+            use_digits=False,
+            use_symbols=False,
+            require_each_class=False,
+        )
+    )
     assert all(c.islower() for c in pw)
 
 
 def test_no_class_raises():
     with pytest.raises(GeneratorError):
-        generate(Policy(use_lower=False, use_upper=False,
-                        use_digits=False, use_symbols=False))
+        generate(Policy(use_lower=False, use_upper=False, use_digits=False, use_symbols=False))
 
 
 def test_too_short_for_all_classes_raises():

@@ -4,8 +4,8 @@ import os
 
 from offensive import tamper
 from offensive.bruteforce import crack
-from vault import Vault
 from tests.helpers import FAST_ARGON2
+from vault import Vault
 
 
 def test_tamper_demo_detects_everything():

@@ -4,9 +4,10 @@ import os
 
 import pytest
 
+from tests.helpers import FAST_ARGON2, FAST_PBKDF2
 from vault import Credential, Vault, WrongPassword
 from vault.session import Session, SessionExpired
-from tests.helpers import FAST_ARGON2, FAST_PBKDF2
+from vault.vault import VaultError
 
 
 def _new_vault(tmp_path, master="masterpw", params=FAST_ARGON2):
@@ -16,8 +17,17 @@ def _new_vault(tmp_path, master="masterpw", params=FAST_ARGON2):
 
 def test_create_add_get(tmp_path):
     v, _ = _new_vault(tmp_path)
-    eid = v.add(Credential(id=None, service="example.com", username="alice",
-                           password="s3cret", notes="n", url="u", tags="t"))
+    eid = v.add(
+        Credential(
+            id=None,
+            service="example.com",
+            username="alice",
+            password="s3cret",
+            notes="n",
+            url="u",
+            tags="t",
+        )
+    )
     got = v.get(eid)
     assert got.service == "example.com"
     assert got.password == "s3cret"
@@ -50,7 +60,7 @@ def test_wrong_password_rejected(tmp_path):
 def test_locked_vault_refuses_ops(tmp_path):
     v, path = _new_vault(tmp_path)
     v.lock()
-    with pytest.raises(Exception):
+    with pytest.raises(VaultError, match="locked"):
         v.list()
     v.close()
 
@@ -120,11 +130,12 @@ def test_import_wrong_passphrase_rejected(tmp_path):
 def test_create_refuses_existing(tmp_path):
     v, path = _new_vault(tmp_path)
     v.close()
-    with pytest.raises(Exception):
+    with pytest.raises(VaultError, match="already exists"):
         Vault.create(path, "whatever", params=FAST_ARGON2)
 
 
 # -- session / autolock ----------------------------------------------------
+
 
 class FakeClock:
     def __init__(self):

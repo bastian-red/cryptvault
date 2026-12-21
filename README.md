@@ -1,5 +1,7 @@
 # cryptvault — Encrypted Password Manager (CLI)
 
+[![CI](https://github.com/bastian-red/project008--cryptvault/actions/workflows/ci.yml/badge.svg)](https://github.com/bastian-red/project008--cryptvault/actions/workflows/ci.yml)
+
 A local, offline password manager for the terminal. Credentials are stored in a
 SQLite file, encrypted under a master password with **Argon2id** key derivation
 and **AES-256-GCM** authenticated encryption. No cloud, no network, no telemetry.

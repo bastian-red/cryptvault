@@ -126,7 +126,7 @@ def eval_aead_fuzz(n: int) -> dict:
     # Tamper every byte of a representative sample; all must be rejected.
     tamper_checked = 0
     tamper_rejected = 0
-    for i in range(min(n, 50)):
+    for _ in range(min(n, 50)):
         blob = bytearray(aead.encrypt(key, b"secret-payload", b"aad"))
         for j in range(len(blob)):
             m = bytearray(blob)
@@ -148,8 +148,12 @@ def eval_aead_fuzz(n: int) -> dict:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="cryptvault security evals")
-    p.add_argument("--kdf-target", type=float, default=0.3,
-                   help="calibration target seconds for the KDF band check")
+    p.add_argument(
+        "--kdf-target",
+        type=float,
+        default=0.3,
+        help="calibration target seconds for the KDF band check",
+    )
     p.add_argument("--band-lo", type=float, default=0.5, help="lower band as fraction of target")
     p.add_argument("--band-hi", type=float, default=3.0, help="upper band as fraction of target")
     p.add_argument("--min-slowdown", type=float, default=500.0)
@@ -166,8 +170,11 @@ def main(argv=None) -> int:
 
     os.makedirs(REPORTS_DIR, exist_ok=True)
     report_path = os.path.join(REPORTS_DIR, "crypto_eval.json")
-    report = {"timestamp": time.time(), "results": results,
-              "passed": all(r["passed"] for r in results)}
+    report = {
+        "timestamp": time.time(),
+        "results": results,
+        "passed": all(r["passed"] for r in results),
+    }
     with open(report_path, "w", encoding="utf-8") as fh:
         json.dump(report, fh, indent=2)
 

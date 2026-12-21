@@ -157,7 +157,8 @@ class Store:
             (e.service, e.username, e.enc_password, e.enc_notes, e.url, e.tags, e.updated_at),
         )
         self._conn.commit()
-        return int(cur.lastrowid)
+        assert cur.lastrowid is not None  # set by every successful INSERT
+        return cur.lastrowid
 
     def get_entry(self, entry_id: int) -> Optional[Entry]:
         row = self._conn.execute(

@@ -11,8 +11,6 @@ alter a stored password without the change being caught on unlock.
 
 from __future__ import annotations
 
-import os
-
 from crypto import aead
 
 

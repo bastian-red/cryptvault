@@ -34,6 +34,7 @@ def default_vault_path() -> str:
 
 # -- master password acquisition ------------------------------------------
 
+
 def read_master(args, prompt: str = "Master password: ", confirm: bool = False) -> str:
     env = os.environ.get("VAULT_MASTER_PASSWORD")
     if env is not None:
@@ -69,6 +70,7 @@ def _kdf_params(args):
 
 # -- command handlers ------------------------------------------------------
 
+
 def cmd_init(args) -> int:
     path = args.vault
     if Vault_exists(path):
@@ -85,6 +87,7 @@ def cmd_init(args) -> int:
 
 def Vault_exists(path: str) -> bool:
     from storage.store import Store
+
     if not Store.exists(path):
         return False
     s = Store(path)
@@ -104,7 +107,7 @@ def _unlock(args) -> Vault:
         v.unlock(master, idle_timeout=DEFAULT_TIMEOUT)
     except WrongPassword:
         v.close()
-        raise SystemExit("wrong master password")
+        raise SystemExit("wrong master password") from None
     return v
 
 
@@ -118,11 +121,17 @@ def cmd_add(args) -> int:
                 print(f"generated password ({args.length} chars)")
             else:
                 password = getpass.getpass("Password for entry: ")
-        eid = v.add(Credential(
-            id=None, service=args.service, username=args.username or "",
-            password=password, notes=args.notes or "", url=args.url or "",
-            tags=args.tags or "",
-        ))
+        eid = v.add(
+            Credential(
+                id=None,
+                service=args.service,
+                username=args.username or "",
+                password=password,
+                notes=args.notes or "",
+                url=args.url or "",
+                tags=args.tags or "",
+            )
+        )
         print(f"added entry #{eid} for {args.service}")
         return 0
     finally:
@@ -159,6 +168,7 @@ def cmd_get(args) -> int:
         for c in matches:
             if args.clip and len(matches) == 1:
                 from clipboard import copy
+
                 if copy(c.password, clear_after=args.clip_seconds):
                     _print_cred(c, show_password=False)
                     print(f"  password: (copied to clipboard, clears in {int(args.clip_seconds)}s)")
@@ -218,15 +228,17 @@ def cmd_update(args) -> int:
             print(f"generated new password ({args.length} chars)")
         elif args.prompt_password:
             password = getpass.getpass("New password: ")
-        v.update(Credential(
-            id=args.id,
-            service=args.service or existing.service,
-            username=args.username if args.username is not None else existing.username,
-            password=password,
-            notes=args.notes if args.notes is not None else existing.notes,
-            url=args.url if args.url is not None else existing.url,
-            tags=args.tags if args.tags is not None else existing.tags,
-        ))
+        v.update(
+            Credential(
+                id=args.id,
+                service=args.service or existing.service,
+                username=args.username if args.username is not None else existing.username,
+                password=password,
+                notes=args.notes if args.notes is not None else existing.notes,
+                url=args.url if args.url is not None else existing.url,
+                tags=args.tags if args.tags is not None else existing.tags,
+            )
+        )
         print(f"updated entry #{args.id}")
         return 0
     finally:
@@ -266,9 +278,11 @@ def cmd_change_master(args) -> int:
     v = Vault.open(args.vault)
     try:
         old = read_master(args, "Current master password: ")
-        new = read_master(args, "New master password: ", confirm=True) \
-            if os.environ.get("VAULT_MASTER_PASSWORD_NEW") is None else \
-            os.environ["VAULT_MASTER_PASSWORD_NEW"]
+        new = (
+            read_master(args, "New master password: ", confirm=True)
+            if os.environ.get("VAULT_MASTER_PASSWORD_NEW") is None
+            else os.environ["VAULT_MASTER_PASSWORD_NEW"]
+        )
         params = _kdf_params(args)
         v.change_master(old, new, params=params)
         print("master password changed")
@@ -316,6 +330,7 @@ def cmd_import(args) -> int:
 
 def cmd_shell(args) -> int:
     from cli.shell import run_shell
+
     v = Vault.open(args.vault)
     master = read_master(args)
     try:
@@ -332,21 +347,31 @@ def cmd_shell(args) -> int:
 
 # -- argument parser -------------------------------------------------------
 
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="cryptvault",
         description="Encrypted password manager (CLI). Educational, defensive + offensive.",
     )
-    p.add_argument("--vault", default=default_vault_path(),
-                   help="path to the vault file (default: ~/.cryptvault/vault.db or $CRYPTVAULT_PATH)")
-    p.add_argument("--password-stdin", action="store_true",
-                   help="read the master password from stdin (automation/testing only)")
+    p.add_argument(
+        "--vault",
+        default=default_vault_path(),
+        help="path to the vault file (default: ~/.cryptvault/vault.db or $CRYPTVAULT_PATH)",
+    )
+    p.add_argument(
+        "--password-stdin",
+        action="store_true",
+        help="read the master password from stdin (automation/testing only)",
+    )
     sub = p.add_subparsers(dest="command", required=True)
 
     def add_kdf_flags(sp):
         sp.add_argument("--kdf", choices=["argon2id", "pbkdf2"], default="argon2id")
-        sp.add_argument("--calibrate", action="store_true",
-                        help="tune KDF cost to --target-seconds on this host")
+        sp.add_argument(
+            "--calibrate",
+            action="store_true",
+            help="tune KDF cost to --target-seconds on this host",
+        )
         sp.add_argument("--target-seconds", type=float, default=0.5)
 
     sp = sub.add_parser("init", help="create a new vault")
@@ -419,8 +444,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_import)
 
     sp = sub.add_parser("shell", help="interactive session with idle autolock")
-    sp.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT,
-                    help="idle seconds before autolock (default 120)")
+    sp.add_argument(
+        "--timeout",
+        type=float,
+        default=DEFAULT_TIMEOUT,
+        help="idle seconds before autolock (default 120)",
+    )
     sp.set_defaults(func=cmd_shell)
 
     return p

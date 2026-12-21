@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from typing import List, Optional
 
 from crypto import aead, kdf
-from storage.store import Entry, Header, Store, StorageError
+from storage.store import Entry, Header, StorageError, Store
 from vault.session import Session
 
 SALT_LEN = 16
@@ -91,8 +91,9 @@ class Vault:
         kek = kdf.derive_key(master, salt, params)
         wrapped = aead.wrap_dek(kek, dek)
         store = Store(path)
-        store.initialize(Header(version=1, kdf_params=params.to_dict(),
-                                salt=salt, wrapped_dek=wrapped))
+        store.initialize(
+            Header(version=1, kdf_params=params.to_dict(), salt=salt, wrapped_dek=wrapped)
+        )
         v = cls(store)
         v._kdf_params = params
         v._salt = salt
@@ -119,7 +120,8 @@ class Vault:
         try:
             dek = aead.unwrap_dek(kek, header.wrapped_dek)
         except aead.InvalidTag:
-            raise WrongPassword("wrong master password")
+            # from None: the AEAD failure carries no detail worth chaining.
+            raise WrongPassword("wrong master password") from None
         self._kdf_params = params
         self._salt = header.salt
         self._session = Session(dek, idle_timeout=idle_timeout)
@@ -160,17 +162,17 @@ class Vault:
             tags=cred.tags,
             updated_at=time.time(),
         )
-        row.enc_password = aead.encrypt(dek, cred.password.encode("utf-8"),
-                                        _field_aad(None, "password"))
-        row.enc_notes = aead.encrypt(dek, cred.notes.encode("utf-8"),
-                                     _field_aad(None, "notes"))
+        row.enc_password = aead.encrypt(
+            dek, cred.password.encode("utf-8"), _field_aad(None, "password")
+        )
+        row.enc_notes = aead.encrypt(dek, cred.notes.encode("utf-8"), _field_aad(None, "notes"))
         entry_id = self._store.add_entry(row)
         # Rebind AAD to the assigned id.
         row.id = entry_id
-        row.enc_password = aead.encrypt(dek, cred.password.encode("utf-8"),
-                                        _field_aad(entry_id, "password"))
-        row.enc_notes = aead.encrypt(dek, cred.notes.encode("utf-8"),
-                                     _field_aad(entry_id, "notes"))
+        row.enc_password = aead.encrypt(
+            dek, cred.password.encode("utf-8"), _field_aad(entry_id, "password")
+        )
+        row.enc_notes = aead.encrypt(dek, cred.notes.encode("utf-8"), _field_aad(entry_id, "notes"))
         self._store.update_entry(row)
         return entry_id
 
@@ -201,10 +203,10 @@ class Vault:
             id=cred.id,
             service=cred.service,
             username=cred.username,
-            enc_password=aead.encrypt(dek, cred.password.encode("utf-8"),
-                                      _field_aad(cred.id, "password")),
-            enc_notes=aead.encrypt(dek, cred.notes.encode("utf-8"),
-                                   _field_aad(cred.id, "notes")),
+            enc_password=aead.encrypt(
+                dek, cred.password.encode("utf-8"), _field_aad(cred.id, "password")
+            ),
+            enc_notes=aead.encrypt(dek, cred.notes.encode("utf-8"), _field_aad(cred.id, "notes")),
             url=cred.url,
             tags=cred.tags,
             updated_at=time.time(),
@@ -217,10 +219,14 @@ class Vault:
         return self._store.delete_entry(entry_id)
 
     def _decrypt_row(self, dek: bytes, row: Entry) -> Credential:
-        password = aead.decrypt(dek, row.enc_password,
-                                _field_aad(row.id, "password")).decode("utf-8")
-        notes = (aead.decrypt(dek, row.enc_notes, _field_aad(row.id, "notes")).decode("utf-8")
-                 if row.enc_notes else "")
+        password = aead.decrypt(dek, row.enc_password, _field_aad(row.id, "password")).decode(
+            "utf-8"
+        )
+        notes = (
+            aead.decrypt(dek, row.enc_notes, _field_aad(row.id, "notes")).decode("utf-8")
+            if row.enc_notes
+            else ""
+        )
         return Credential(
             id=row.id,
             service=row.service,
@@ -242,7 +248,7 @@ class Vault:
         try:
             dek = aead.unwrap_dek(old_kek, header.wrapped_dek)
         except aead.InvalidTag:
-            raise WrongPassword("wrong current master password")
+            raise WrongPassword("wrong current master password") from None
         params = params or kdf.Argon2idParams()
         new_salt = os.urandom(SALT_LEN)
         new_kek = kdf.derive_key(new, new_salt, params)
@@ -251,8 +257,9 @@ class Vault:
         # Refresh live session with the same DEK under the new deadline.
         self._kdf_params = params
         self._salt = new_salt
-        self._session = Session(dek, idle_timeout=(
-            self._session.idle_timeout if self._session else 120.0))
+        self._session = Session(
+            dek, idle_timeout=(self._session.idle_timeout if self._session else 120.0)
+        )
 
     # -- export / import ---------------------------------------------------
 
@@ -301,18 +308,20 @@ class Vault:
         try:
             plaintext = aead.decrypt(key, blob, _AAD_EXPORT)
         except aead.InvalidTag:
-            raise WrongPassword("wrong export passphrase or corrupt file")
+            raise WrongPassword("wrong export passphrase or corrupt file") from None
         data = json.loads(plaintext.decode("utf-8"))
         count = 0
         for r in data.get("records", []):
-            self.add(Credential(
-                id=None,
-                service=r.get("service", ""),
-                username=r.get("username", ""),
-                password=r.get("password", ""),
-                notes=r.get("notes", ""),
-                url=r.get("url", ""),
-                tags=r.get("tags", ""),
-            ))
+            self.add(
+                Credential(
+                    id=None,
+                    service=r.get("service", ""),
+                    username=r.get("username", ""),
+                    password=r.get("password", ""),
+                    notes=r.get("notes", ""),
+                    url=r.get("url", ""),
+                    tags=r.get("tags", ""),
+                )
+            )
             count += 1
         return count

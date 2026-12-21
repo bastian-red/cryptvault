@@ -23,8 +23,7 @@ class SessionExpired(Exception):
 
 
 class Session:
-    def __init__(self, dek: bytes, idle_timeout: float = 120.0,
-                 clock=time.monotonic):
+    def __init__(self, dek: bytes, idle_timeout: float = 120.0, clock=time.monotonic):
         # Copy into a mutable buffer we control so we can zeroize on lock.
         self._dek: Optional[bytearray] = bytearray(dek)
         self.idle_timeout = idle_timeout

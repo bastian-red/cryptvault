@@ -16,7 +16,7 @@ from __future__ import annotations
 import math
 import secrets
 import string
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import List
 
 LOWER = string.ascii_lowercase
@@ -67,7 +67,8 @@ def generate(policy: Policy) -> str:
     pools = policy.pools()
     if policy.require_each_class and policy.length < len(pools):
         raise GeneratorError(
-            f"length {policy.length} too short to include all {len(pools)} classes")
+            f"length {policy.length} too short to include all {len(pools)} classes"
+        )
 
     combined = "".join(pools)
     chars: List[str] = []

@@ -51,7 +51,7 @@ def test_add_generate(env, capsys):
     run(env, "get", "gen.com")
     out = capsys.readouterr().out
     # The generated password line is present and 24 chars.
-    line = [l for l in out.splitlines() if "password:" in l][0]
+    line = [ln for ln in out.splitlines() if "password:" in ln][0]
     assert len(line.split("password:")[1].strip()) == 24
 
 

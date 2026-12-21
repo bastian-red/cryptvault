@@ -94,14 +94,19 @@ def main(argv=None) -> int:
     )
     p.add_argument("vault", help="path to your own vault.db")
     p.add_argument("wordlist", help="candidate passwords, one per line")
-    p.add_argument("--i-own-this-vault", action="store_true",
-                   help="required acknowledgement that you own this vault")
+    p.add_argument(
+        "--i-own-this-vault",
+        action="store_true",
+        help="required acknowledgement that you own this vault",
+    )
     p.add_argument("--limit", type=int, default=None, help="stop after N guesses")
     args = p.parse_args(argv)
 
     if not args.i_own_this_vault:
-        print("refusing to run without --i-own-this-vault (this is a lab tool for your own vaults)",
-              file=sys.stderr)
+        print(
+            "refusing to run without --i-own-this-vault (this is a lab tool for your own vaults)",
+            file=sys.stderr,
+        )
         return 2
 
     # Show the attacker-throughput contrast first.
@@ -113,7 +118,10 @@ def main(argv=None) -> int:
     salt = header.salt
     kdf_rate = _guesses_per_second(
         lambda pw, s: kdf.derive_key(pw, s, kdf.params_from_dict(header.kdf_params)),
-        "benchmark-password", salt, seconds=1.0)
+        "benchmark-password",
+        salt,
+        seconds=1.0,
+    )
     sha_rate = _sha256_rate("benchmark-password", salt, seconds=0.5)
 
     print("=== attacker throughput (this machine) ===")

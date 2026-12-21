@@ -4,19 +4,29 @@ import os
 
 import pytest
 
-from storage.store import Entry, Header, Store, StorageError
+from storage.store import Entry, Header, StorageError, Store
 
 
 def _header():
-    return Header(version=1, kdf_params={"kdf": "argon2id", "time_cost": 1,
-                                         "memory_cost": 8192, "parallelism": 1},
-                  salt=b"0123456789abcdef", wrapped_dek=b"wrapped-bytes")
+    return Header(
+        version=1,
+        kdf_params={"kdf": "argon2id", "time_cost": 1, "memory_cost": 8192, "parallelism": 1},
+        salt=b"0123456789abcdef",
+        wrapped_dek=b"wrapped-bytes",
+    )
 
 
 def _entry(service="example.com"):
-    return Entry(id=None, service=service, username="alice",
-                 enc_password=b"encpw", enc_notes=b"encnotes",
-                 url="https://example.com", tags="web", updated_at=1.0)
+    return Entry(
+        id=None,
+        service=service,
+        username="alice",
+        enc_password=b"encpw",
+        enc_notes=b"encnotes",
+        url="https://example.com",
+        tags="web",
+        updated_at=1.0,
+    )
 
 
 def test_initialize_and_load_header(tmp_path):
@@ -77,8 +87,9 @@ def test_update_header_wrap(tmp_path):
     path = os.path.join(tmp_path, "v.db")
     with Store(path) as s:
         s.initialize(_header())
-        s.update_header_wrap({"kdf": "pbkdf2-sha256", "iterations": 1000},
-                             b"newsalt---------", b"new-wrapped")
+        s.update_header_wrap(
+            {"kdf": "pbkdf2-sha256", "iterations": 1000}, b"newsalt---------", b"new-wrapped"
+        )
         h = s.load_header()
     assert h.kdf_params["kdf"] == "pbkdf2-sha256"
     assert h.wrapped_dek == b"new-wrapped"
