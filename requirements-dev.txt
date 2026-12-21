@@ -1,6 +1,6 @@
 -r requirements.txt
 # Gate test suite.
-pytest==9.1.1
+pytest==9.2.0
 # Lint and type checks (CI runs them too).
 ruff==0.17.8
 mypy==2.5.0
