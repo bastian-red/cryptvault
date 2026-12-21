@@ -1,5 +1,5 @@
 # cryptvault runtime dependencies (versions pinned from the local install).
 # Authenticated encryption (AES-256-GCM) for secret fields and key wrapping.
-cryptography==49.0.0
+cryptography==51.0.1
 # Argon2id memory-hard key derivation for the master password.
 argon2-cffi==25.1.0
