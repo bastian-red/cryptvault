@@ -45,6 +45,8 @@ the Python standard library.
 
 ---
 
+![Creating a vault, storing two generated credentials and listing them without printing any secret](assets/cli.svg)
+
 ## Usage
 
 ```bash
